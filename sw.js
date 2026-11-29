@@ -1,6 +1,6 @@
-const CACHE = 'j2j-v2';
+const CACHE = 'j2j-v3';
 const CDN = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.css?v=3', 'app.js?v=3', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).then(() => c.add(new Request(CDN, { mode: 'cors' })).catch(() => {})))
@@ -19,7 +19,8 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return; // food APIs go straight to the network
   // network first for the app shell so updates arrive; cache is the offline fallback
-  e.respondWith(fetch(e.request).then(res => {
+  const fresh = e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request, { cache: 'no-cache' });
+  e.respondWith(fresh.then(res => {
     const copy = res.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy));
     return res;
