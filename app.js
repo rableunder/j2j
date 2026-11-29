@@ -4,7 +4,7 @@
 
 /* ---------- storage ---------- */
 const KEY = 'j2j:v1';
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -48,7 +48,7 @@ function defaults() {
     diary: {}, foods: {}, weights: {}, exercise: {},
     routines: defaultRoutines(),
     schedule: { 1: 'ua', 2: 'la', 4: 'ub', 5: 'lb' },
-    sessions: [], active: null, lastBackup: null,
+    sessions: [], active: null, lastBackup: null, spend: [],
   };
 }
 
@@ -108,7 +108,7 @@ function dayTotals(k) { return sumN(dayEntries(k)); }
 function exerciseKcal(k) { return +DB.exercise[k] || 0; }
 
 /* ---------- app state ---------- */
-const S = { tab: 'today', date: dkey(), restEnd: 0, restTotal: 0, wakeLock: null };
+const S = { tab: 'today', date: dkey(), month: dkey().slice(0, 7), restEnd: 0, restTotal: 0, wakeLock: null };
 
 /* ---------- top bar ---------- */
 function renderTopbar() {
@@ -120,6 +120,8 @@ function renderTopbar() {
   else if (S.tab === 'food') tb.innerHTML = `<h1>Food</h1>${datenav}`;
   else if (S.tab === 'workout' && DB.active) tb.innerHTML = `<h1>${esc(DB.active.name)}</h1><span class="pill num" id="elapsed"></span><button class="btn sm primary" data-action="finish-workout">Finish</button>`;
   else if (S.tab === 'workout') tb.innerHTML = `<h1>Workout</h1>`;
+  else if (S.tab === 'spend') tb.innerHTML = `<h1>Fast food</h1><div class="datenav"><button class="iconbtn" data-action="month" data-d="-1" aria-label="Previous month">${ICON.left}</button>
+    <span class="label" style="min-width:110px">${esc(monthLabel(S.month))}</span><button class="iconbtn" data-action="month" data-d="1" aria-label="Next month">${ICON.right}</button></div>`;
   else tb.innerHTML = `<h1>Progress</h1><button class="iconbtn" data-action="settings" aria-label="Settings">${ICON.gear}</button>`;
 }
 
@@ -128,7 +130,7 @@ function render() {
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   const v = $('#view');
   v.innerHTML = S.tab === 'today' ? viewToday() : S.tab === 'food' ? viewFood()
-    : S.tab === 'workout' ? (DB.active ? viewSession() : viewWorkout()) : viewProgress();
+    : S.tab === 'workout' ? (DB.active ? viewSession() : viewWorkout()) : S.tab === 'spend' ? viewSpend() : viewProgress();
   renderRest();
   tickElapsed();
 }
@@ -224,6 +226,11 @@ function viewToday() {
         <button class="btn" data-tab-go="workout">Workouts</button></div></div>`;
     }
   }
+  // fast food spending card
+  const curM = dkey().slice(0, 7), mTot = spendIn(curM).reduce((a, e) => a + e.amount, 0), dTot = (DB.spend || []).filter(e => e.date === S.date).reduce((a, e) => a + e.amount, 0);
+  html += `<div class="card"><h2>Fast food spending <button class="link" data-action="spend-go">+ Log</button></h2>
+    <div class="grid2"><div class="tile"><b class="num">${money(dTot)}</b><span>${S.date === dkey() ? 'today' : 'this day'}</span></div>
+    <div class="tile"><b class="num">${money(mTot)}</b><span>${esc(monthLabel(curM).split(' ')[0])} so far</span></div></div></div>`;
   // weight card
   const w = DB.weights[S.date], avg7 = weightAvg(S.date), lw = latestWeight();
   const toGo = lw ? st.goalWeight - (avg7 || lw) : null;
@@ -756,6 +763,73 @@ function viewProgress() {
   return html;
 }
 
+/* ---------- FAST FOOD SPENDING ---------- */
+function money(n) { return (+n || 0).toLocaleString('en-US', { style: 'currency', currency: 'USD' }); }
+function monthLabel(m) { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }); }
+function addMonths(m, n) { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 1 + n, 1); return dkey(d).slice(0, 7); }
+function spendIn(m) { return (DB.spend || []).filter(e => e.date.slice(0, 7) === m); }
+function viewSpend() {
+  const m = S.month, list = spendIn(m), [y, mo] = m.split('-').map(Number);
+  const today = dkey(), isCur = m === today.slice(0, 7), isFuture = m > today.slice(0, 7);
+  const dim = new Date(y, mo, 0).getDate(), dayNow = isCur ? new Date().getDate() : dim;
+  const total = list.reduce((a, e) => a + e.amount, 0);
+  const todayTot = list.filter(e => e.date === today).reduce((a, e) => a + e.amount, 0);
+  const budget = +DB.settings.spendBudget || 0;
+  const avg = dayNow ? total / dayNow : 0;
+  const defDate = isCur ? today : `${m}-${String(isFuture ? 1 : dim).padStart(2, '0')}`;
+  const places = [...new Set((DB.spend || []).slice().reverse().map(e => e.place).filter(Boolean))].slice(0, 6);
+  let html = `<div class="card"><div class="muted small">Spent on fast food in ${esc(monthLabel(m))}</div>
+    <div class="money-hero num">${money(total)}</div>
+    <div class="grid3" style="margin-top:12px">
+      <div class="tile"><b class="num">${isCur ? money(todayTot) : list.length}</b><span>${isCur ? 'today' : 'purchases'}</span></div>
+      <div class="tile"><b class="num">${money(avg)}</b><span>per day</span></div>
+      <div class="tile"><b class="num">${isCur ? money(avg * dim) : money(total)}</b><span>${isCur ? 'on pace for' : 'month total'}</span></div></div>
+    ${budget ? `<div class="macro" style="margin-top:14px"><div class="top"><b>Monthly budget</b><span class="num muted">${money(total)} / ${money(budget)}</span></div>
+      <div class="bar ${total > budget ? 'over' : ''}"><i style="width:${Math.min(100, total / budget * 100)}%;background-color:${total > budget ? 'var(--sugar)' : 'var(--accent)'}"></i></div>
+      <div class="muted small" style="margin-top:6px">${total > budget ? `${money(total - budget)} over budget` : `${money(budget - total)} left this month`}</div></div>` : ''}
+    <button class="addrow" data-action="spend-budget" style="padding-top:10px">${budget ? 'Change monthly budget' : 'Set a monthly budget'}</button></div>`;
+  html += `<div class="card"><h2>Add a purchase</h2><form data-action="spend-add">
+    <div class="grid2"><div class="field"><label>Amount ($)</label><input id="sp-amt" inputmode="decimal" placeholder="12.50" autocomplete="off"></div>
+    <div class="field"><label>Date</label><input id="sp-date" type="date" value="${defDate}"></div></div>
+    <div class="field"><label>Where (optional)</label><input id="sp-place" placeholder="e.g. Chipotle" autocomplete="off"></div>
+    ${places.length ? `<div class="placechips">${places.map(p => `<button type="button" data-action="spend-place" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>` : ''}
+    <button class="btn primary block" type="submit">Add</button></form></div>`;
+  // running total chart
+  if (list.length) {
+    const W = 340, H = 150, P = { l: 44, r: 10, t: 10, b: 22 }, daily = Array(dim + 1).fill(0);
+    list.forEach(e => (daily[+e.date.slice(8, 10)] += e.amount));
+    const cum = []; let run = 0; for (let d = 1; d <= dayNow; d++) { run += daily[d]; cum.push({ d, v: run }); }
+    const top = Math.max(budget, run, 1) * 1.1, X = d => P.l + ((d - 1) / Math.max(1, dim - 1)) * (W - P.l - P.r), Yv = v => P.t + (1 - v / top) * (H - P.t - P.b);
+    const path = cum.map((p, i) => `${i ? 'L' : 'M'}${X(p.d)},${Yv(p.v)}`).join('');
+    const bars = daily.map((v, d) => d && v ? `<rect x="${X(d) - 3}" y="${Yv(v)}" width="6" height="${H - P.b - Yv(v)}" rx="2" fill="var(--fat)" opacity=".75"/>` : '').join('');
+    html += `<div class="card"><h2>Running total</h2><div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Fast food spending adding up through the month">
+      <text x="${P.l - 6}" y="${Yv(0) + 4}" text-anchor="end">$0</text><text x="${P.l - 6}" y="${Yv(run) + 4}" text-anchor="end">${money(run).replace('.00', '')}</text>
+      <line x1="${P.l}" x2="${W - P.r}" y1="${Yv(0)}" y2="${Yv(0)}" stroke="var(--line)"/>
+      ${budget ? `<line x1="${P.l}" x2="${W - P.r}" y1="${Yv(budget)}" y2="${Yv(budget)}" stroke="var(--sugar)" stroke-dasharray="4 4" stroke-width="1.5"/>` : ''}
+      ${bars}<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="${P.l}" y="${H - 4}">${esc(monthLabel(m).split(' ')[0].slice(0, 3))} 1</text><text x="${W - P.r}" y="${H - 4}" text-anchor="end">${dim}</text></svg></div>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Month total so far</span><span><i style="background:var(--fat)"></i>Each day</span>${budget ? '<span><i style="background:var(--sugar)"></i>Budget</span>' : ''}</div></div>`;
+  }
+  // day by day list, newest first, with running month total
+  const days = [...new Set(list.map(e => e.date))].sort();
+  let run = 0; const running = {}; days.forEach(d => { run += list.filter(e => e.date === d).reduce((a, e) => a + e.amount, 0); running[d] = run; });
+  html += `<div class="card"><h2>Day by day</h2>${days.length ? days.slice().reverse().map(d => {
+    const items = list.filter(e => e.date === d), dt = items.reduce((a, e) => a + e.amount, 0);
+    return `<div class="day-head"><b>${esc(dateLabel(d))}</b><span class="num"><b>${money(dt)}</b> <span class="muted small">· month ${money(running[d])}</span></span></div>
+      <div class="list">${items.map(e => `<button class="item" data-action="edit-spend" data-id="${e.id}"><div class="main"><div class="title">${esc(e.place || 'Fast food')}</div></div><div class="right">${money(e.amount)}</div></button>`).join('')}</div>`;
+  }).join('') : `<div class="empty">No fast food logged in ${esc(monthLabel(m))}.</div>`}</div>`;
+  return html;
+}
+function openSpendEditor(id) {
+  const e = (DB.spend || []).find(x => x.id === id); if (!e) return;
+  openSheet(() => `<div class="grab"></div><div class="sheet-head"><h2>Edit purchase</h2><button class="iconbtn" data-action="close-sheet" aria-label="Close">${ICON.x}</button></div>
+    <form data-action="spend-save" data-id="${e.id}"><div class="grid2"><div class="field"><label>Amount ($)</label><input id="se-amt" inputmode="decimal" value="${e.amount.toFixed(2)}"></div>
+    <div class="field"><label>Date</label><input id="se-date" type="date" value="${e.date}"></div></div>
+    <div class="field"><label>Where</label><input id="se-place" value="${esc(e.place || '')}"></div>
+    <div class="btnrow"><button type="button" class="btn danger" data-action="delete-spend" data-id="${e.id}">Delete</button><button class="btn primary" type="submit">Save</button></div></form>`, { stack: true });
+}
+function parseMoney(v) { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); return n > 0 ? Math.round(n * 100) / 100 : null; }
+
 /* ---------- SETTINGS ---------- */
 function openSettings() {
   const st = DB.settings;
@@ -819,6 +893,7 @@ async function exportCsv() {
   const rows = [['type', 'date', 'meal_or_workout', 'item', 'amount', 'unit', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'sugar_g', 'fiber_g', 'set', 'weight_lb', 'reps']];
   Object.keys(DB.diary).sort().forEach(k => DB.diary[k].forEach(e => rows.push(['food', k, e.meal, e.name, r1(e.amount), e.unit, r0(e.n.kcal), r1(e.n.p), r1(e.n.c), r1(e.n.f), r1(e.n.s), r1(e.n.fi), '', '', ''])));
   DB.sessions.forEach(s => s.exercises.forEach(e => e.sets.forEach((x, i) => rows.push(['lift', s.date, s.name, e.name, '', '', '', '', '', '', '', '', i + 1, x.w, x.r]))));
+  (DB.spend || []).slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(e => rows.push(['fast_food_spend', e.date, '', e.place || 'Fast food', r1(e.amount * 100) / 100, 'USD', '', '', '', '', '', '', '', '', '']));
   Object.keys(DB.weights).sort().forEach(k => rows.push(['weight', k, '', 'body weight', '', '', '', '', '', '', '', '', '', DB.weights[k], '']));
   await shareOrDownload(`j2j-export-${dkey()}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv');
 }
@@ -867,12 +942,19 @@ function promptNumber(title, current, onSave, unit) {
 const actions = {
   'date': el => { S.date = addDays(S.date, +el.dataset.d); render(); },
   'settings': () => openSettings(),
+  'month': el => { S.month = addMonths(S.month, +el.dataset.d); render(); },
+  'spend-go': () => { closeAllSheets(); S.tab = 'spend'; S.month = dkey().slice(0, 7); render(); window.scrollTo(0, 0); setTimeout(() => { const i = $('#sp-amt'); i && i.focus(); }, 80); },
+  'spend-place': el => { $('#sp-place').value = el.dataset.p; },
+  'edit-spend': el => openSpendEditor(el.dataset.id),
+  'delete-spend': el => { DB.spend = DB.spend.filter(e => e.id !== el.dataset.id); save(); closeAllSheets(); render(); toast('Removed'); },
+  'spend-budget': () => promptNumber('Monthly fast food budget', DB.settings.spendBudget || '', v => { DB.settings.spendBudget = v || 0; }, 'Dollars per month'),
   'hide-tip': () => { try { localStorage.setItem('j2j:hideTip', '1'); } catch (e) {} render(); },
   'close-sheet': () => closeSheet(),
   'quick-add': () => openSheet(() => `<div class="grab"></div><div class="sheet-head"><h2>Log</h2><button class="iconbtn" data-action="close-sheet">${ICON.x}</button></div>
       <div class="list">
       <button class="item" data-action="add-food"><div class="main"><div class="title">Food</div><div class="sub">Search or quick add to ${guessMeal()}</div></div></button>
       <button class="item" data-action="scan"><div class="main"><div class="title">Scan a barcode</div><div class="sub">Packaged foods</div></div></button>
+      <button class="item" data-action="spend-go"><div class="main"><div class="title">Fast food spending</div><div class="sub">Add what you spent</div></div></button>
       <button class="item" data-action="log-weight"><div class="main"><div class="title">Body weight</div><div class="sub">Best first thing in the morning</div></div></button>
       <button class="item" data-action="${DB.active ? 'resume-workout' : 'start-today'}"><div class="main"><div class="title">${DB.active ? 'Resume workout' : 'Start workout'}</div><div class="sub">${esc(DB.active ? DB.active.name : (routineFor(dkey()) || { name: 'Empty workout' }).name)}</div></div></button>
       </div>`),
@@ -952,6 +1034,17 @@ document.addEventListener('submit', e => {
   else if (a === 'custom-ex') addExercise(f.dataset.mode, $('#cex').value);
   else if (a === 'num-submit') { const v = parseFloat($('#numin').value); if (!(v >= 0)) return toast('Enter a number.'); promptNumber.cb(v); save(); closeSheet(); rerenderSheet(); render(); }
   else if (a === 'calc-submit') calcTargets();
+  else if (a === 'spend-add') {
+    const amt = parseMoney($('#sp-amt').value), date = $('#sp-date').value || dkey();
+    if (!amt) return toast('Enter how much you spent.');
+    (DB.spend = DB.spend || []).push({ id: uid(), date, amount: amt, place: $('#sp-place').value.trim() });
+    S.month = date.slice(0, 7); save(); render(); toast(`Added ${money(amt)}`);
+  }
+  else if (a === 'spend-save') {
+    const e = DB.spend.find(x => x.id === f.dataset.id), amt = parseMoney($('#se-amt').value);
+    if (!e) return; if (!amt) return toast('Enter an amount.');
+    e.amount = amt; e.date = $('#se-date').value || e.date; e.place = $('#se-place').value.trim(); save(); closeAllSheets(); render(); toast('Saved');
+  }
 });
 document.addEventListener('input', e => {
   const t = e.target;
