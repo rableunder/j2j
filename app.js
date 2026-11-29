@@ -327,9 +327,13 @@ function offToFood(p) {
 }
 const OFF_FIELDS = 'code,product_name,brands,nutriments,serving_size,serving_quantity';
 async function offSearch(q) {
-  const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=15&fields=${OFF_FIELDS}`;
-  const res = await fetch(url); if (!res.ok) throw new Error('off');
-  const j = await res.json(); return (j.products || []).map(offToFood).filter(Boolean);
+  // Open Food Facts search returns product codes; nutrition comes from the product endpoint.
+  const res = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=10&fields=code`);
+  if (!res.ok) throw new Error('off');
+  const codes = ((await res.json()).hits || []).map(h => h.code).filter(Boolean).slice(0, 8);
+  const got = await Promise.allSettled(codes.map(c => fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=${OFF_FIELDS}`)
+    .then(r => r.json()).then(j => (j.status === 1 && j.product ? offToFood(j.product) : null))));
+  return got.filter(g => g.status === 'fulfilled' && g.value).map(g => g.value);
 }
 async function offBarcode(code) {
   for (const c of [code, code.length === 12 ? '0' + code : null].filter(Boolean)) {
