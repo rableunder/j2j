@@ -296,6 +296,7 @@ function renderAddFood() {
   } else if (AF.tab === 'scan') {
     body = `<div class="scanbox"><video id="scanvid" playsinline muted autoplay></video><div class="reticle"></div></div>
       <div class="muted small" id="scanmsg" style="margin:10px 0;text-align:center">Point the camera at a barcode.</div>
+      <label class="btn primary block" style="margin-bottom:10px">Take a photo of the barcode<input type="file" accept="image/*" capture="environment" data-action="photo-scan" hidden></label>
       <form data-action="manual-code" style="display:flex;gap:8px"><input id="codein" inputmode="numeric" placeholder="Or type the barcode number"><button class="btn" type="submit">Look up</button></form>`;
   } else {
     body = `<div class="muted small" style="margin-bottom:10px">Log calories and macros directly, for meals out or anything not in the database.</div>
@@ -401,25 +402,58 @@ async function lookupBarcode(code) {
 }
 
 /* ----- barcode scanner ----- */
-let scanner = null;
-async function startScanner() {
-  await new Promise(r => setTimeout(r, 50));
-  const vid = $('#scanvid'), msg = $('#scanmsg'); if (!vid) return;
-  if (!window.ZXing) { msg.textContent = 'Scanner failed to load. Type the number below.'; return; }
-  try {
-    const Z = window.ZXing, hints = new Map();
-    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128]);
-    hints.set(Z.DecodeHintType.TRY_HARDER, true);
-    scanner = new Z.BrowserMultiFormatReader(hints, 250);
-    let done = false;
-    await scanner.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }, vid, (res) => {
-      if (res && !done) { done = true; const code = res.getText(); stopScanner(); closeSheet(); lookupBarcode(code); }
-    });
-  } catch (e) {
-    msg.textContent = e && e.name === 'NotAllowedError' ? 'Camera permission was denied. Allow it in Settings > Safari > Camera, or type the number below.' : 'Camera unavailable. Type the barcode number below.';
-  }
+let scanner = null, scanStream = null;
+function scanHints() {
+  const Z = window.ZXing, hints = new Map();
+  hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.UPC_E, Z.BarcodeFormat.CODE_128]);
+  hints.set(Z.DecodeHintType.TRY_HARDER, true);
+  return hints;
 }
-function stopScanner() { try { scanner && scanner.reset(); } catch (e) {} scanner = null; }
+function startScanner() {
+  // Ask for the camera right away, inside the tap, which iPhone home screen apps require.
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { scanMsg('Live camera is not available here. Use "Take a photo" or type the number.'); return; }
+  const ask = navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  ask.then(stream => {
+    const vid = $('#scanvid');
+    if (!vid || AF.tab !== 'scan') { stream.getTracks().forEach(t => t.stop()); return; }
+    scanStream = stream;
+    if (!window.ZXing) { scanMsg('Scanner failed to load. Use "Take a photo" or type the number.'); return; }
+    scanner = new window.ZXing.BrowserMultiFormatReader(scanHints(), 250);
+    let done = false;
+    scanner.decodeFromStream(stream, vid, res => {
+      if (res && !done) { done = true; const code = res.getText(); stopScanner(); closeSheet(); lookupBarcode(code); }
+    }).catch(() => scanMsg('Live scanning stopped. Use "Take a photo" or type the number.'));
+  }).catch(e => {
+    scanMsg(e && e.name === 'NotAllowedError'
+      ? 'Camera access is off for J2J. Use "Take a photo" below, or turn it on: iPhone Settings > Apps > Safari > Camera > Allow, then reopen J2J.'
+      : 'Live camera unavailable. Use "Take a photo" or type the number.');
+  });
+}
+function scanMsg(t) { const m = $('#scanmsg'); if (m) m.textContent = t; }
+async function decodePhoto(file) {
+  if (!window.ZXing) return toast('Scanner failed to load. Type the number instead.');
+  toast('Reading barcode\u2026');
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const reader = new window.ZXing.BrowserMultiFormatReader(scanHints());
+    let text = null;
+    for (const max of [1600, 1000, 2400]) { // try a few sizes; phone photos are huge
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try { text = (await reader.decodeFromImageUrl(c.toDataURL('image/jpeg', 0.92))).getText(); break; } catch (e) {}
+    }
+    if (!text) return toast('Could not read that barcode. Try again closer, in good light, or type the number.', 3500);
+    stopScanner(); closeSheet(); lookupBarcode(text);
+  } catch (e) { toast('Could not open that photo.'); }
+  finally { URL.revokeObjectURL(url); }
+}
+function stopScanner() {
+  try { scanner && scanner.reset(); } catch (e) {}
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  scanner = null;
+}
 
 /* ----- food detail (amount + add) ----- */
 const FD = { food: null, unit: 0, amount: 1, meal: 'Breakfast', entryId: null };
@@ -929,6 +963,7 @@ document.addEventListener('change', e => {
   else if (a === 'af-meal') AF.meal = t.value;
   else if (a === 'sched') { if (t.value) DB.schedule[t.dataset.day] = t.value; else delete DB.schedule[t.dataset.day]; save(); }
   else if (a === 'import-json' && t.files[0]) importJson(t.files[0]);
+  else if (a === 'photo-scan' && t.files[0]) { const f = t.files[0]; t.value = ''; decodePhoto(f); }
 });
 
 /* ---------- boot ---------- */
