@@ -4,6 +4,7 @@
 
 /* ---------- storage ---------- */
 const KEY = 'j2j:v1';
+const APP_VERSION = '1.2';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -203,6 +204,7 @@ function viewToday() {
     ${macroBar('Fat', t.f, st.fat, 'var(--fat)')}
     ${macroBar('Sugar', t.s, st.sugar, 'var(--sugar)', 'g', true)}
     ${macroBar('Fiber', t.fi, st.fiber, '#b49cff')}
+    <div class="btnrow" style="margin-top:14px"><button class="btn" data-action="add-food">Log food</button><button class="btn primary" data-action="scan">Scan barcode</button></div>
   </div>`;
   // workout card
   if (DB.active) {
@@ -247,7 +249,8 @@ function viewFood() {
     <div class="tile"><b class="num">${fmt(t.kcal)}</b><span>of ${fmt(st.kcal)} kcal</span></div>
     <div class="tile"><b class="num" style="color:var(--protein)">${r0(t.p)}</b><span>of ${st.protein}g P</span></div>
     <div class="tile"><b class="num" style="color:var(--carbs)">${r0(t.c)}</b><span>of ${st.carbs}g C</span></div>
-    <div class="tile"><b class="num" style="color:var(--fat)">${r0(t.f)}</b><span>of ${st.fat}g F</span></div></div></div>`;
+    <div class="tile"><b class="num" style="color:var(--fat)">${r0(t.f)}</b><span>of ${st.fat}g F</span></div></div>
+    <div class="btnrow" style="margin-top:12px"><button class="btn" data-action="add-food">Search food</button><button class="btn primary" data-action="scan">Scan barcode</button></div></div>`;
   MEALS.forEach(meal => {
     const list = entries.filter(e => e.meal === meal), mt = sumN(list);
     const yList = dayEntries(addDays(S.date, -1)).filter(e => e.meal === meal);
@@ -294,9 +297,9 @@ function renderAddFood() {
     body = `${AF.tab === 'mine' ? '<button class="btn block" data-action="new-food" style="margin-bottom:8px">+ Create a food</button>' : ''}
       <div class="list">${AF.results.map(foodRow).join('')}</div>${!all.length ? `<div class="empty">${AF.tab === 'recent' ? 'Foods you log show up here.' : 'Foods you create show up here.'}</div>` : ''}`;
   } else if (AF.tab === 'scan') {
-    body = `<div class="scanbox"><video id="scanvid" playsinline muted autoplay></video><div class="reticle"></div></div>
-      <div class="muted small" id="scanmsg" style="margin:10px 0;text-align:center">Point the camera at a barcode.</div>
-      <label class="btn primary block" style="margin-bottom:10px">Take a photo of the barcode<input type="file" accept="image/*" capture="environment" data-action="photo-scan" hidden></label>
+    body = `<label class="btn primary block" style="margin-bottom:10px">\u{1F4F7} Take a photo of the barcode<input type="file" accept="image/*" capture="environment" data-action="photo-scan" hidden></label>
+      <div class="scanbox"><video id="scanvid" playsinline muted autoplay></video><div class="reticle"></div></div>
+      <div class="muted small" id="scanmsg" style="margin:10px 0;text-align:center">Or hold a barcode inside the green box.</div>
       <form data-action="manual-code" style="display:flex;gap:8px"><input id="codein" inputmode="numeric" placeholder="Or type the barcode number"><button class="btn" type="submit">Look up</button></form>`;
   } else {
     body = `<div class="muted small" style="margin-bottom:10px">Log calories and macros directly, for meals out or anything not in the database.</div>
@@ -771,7 +774,7 @@ function openSettings() {
       <div class="btnrow" style="margin-bottom:10px"><button class="btn" data-action="export-json">Backup (JSON)</button><button class="btn" data-action="export-csv">Export CSV</button></div>
       <label class="btn block" style="margin-bottom:10px">Restore from backup<input type="file" accept="application/json,.json" data-action="import-json" hidden></label>
       <button class="btn danger block" data-action="reset-all">Erase all data</button></div>
-    <div class="muted small" style="padding:0 4px 10px">Journey to Jacked · Food data from <a style="color:var(--accent)" href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> (public domain) and <a style="color:var(--accent)" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Barcode scanning by ZXing (Apache 2.0). Calorie targets are estimates, not medical advice.</div>`, { full: true });
+    <div class="muted small" style="padding:0 4px 10px">Journey to Jacked · Version ${APP_VERSION} · Food data from <a style="color:var(--accent)" href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a> (public domain) and <a style="color:var(--accent)" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> (ODbL). Barcode scanning by ZXing (Apache 2.0). Calorie targets are estimates, not medical advice.</div>`, { full: true });
 }
 function openCalc() {
   openSheet(() => `<div class="grab"></div><div class="sheet-head"><h2>Recalculate targets</h2><button class="iconbtn" data-action="close-sheet">${ICON.x}</button></div>
@@ -969,4 +972,13 @@ document.addEventListener('change', e => {
 /* ---------- boot ---------- */
 if (DB.active) S.tab = 'workout';
 render();
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  // When a new version installs, reload once so the phone always runs the latest app.
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading && !DB.active) { reloading = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
