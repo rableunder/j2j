@@ -272,7 +272,7 @@ function openAddFood(meal, tab = 'search') {
   if (tab === 'scan') startScanner();
 }
 function foodRow(f, i) {
-  const unit = f.units[1] || f.units[0];
+  const unit = f.units.length > 2 || f.custom ? (f.custom ? f.units[0] : f.units[1]) : { label: '100 g', g: 100 };
   const n = scale(f.per100, unit.g);
   return `<button class="item" data-action="pick-food" data-i="${i}"><div class="main"><div class="title">${esc(f.name)}</div>
     <div class="sub">${esc([f.brand, unit.label].filter(Boolean).join(' · '))} · P${r0(n.p)} C${r0(n.c)} F${r0(n.f)}</div></div>
