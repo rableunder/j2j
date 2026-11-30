@@ -1,6 +1,6 @@
-const CACHE = 'j2j-v7';
+const CACHE = 'j2j-v8';
 const CDN = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-const SHELL = ['./', 'index.html', 'app.css?v=7', 'app.js?v=7', 'manifest.webmanifest',
+const SHELL = ['./', 'index.html', 'app.css?v=8', 'app.js?v=8', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL).then(() => c.add(new Request(CDN, { mode: 'cors' })).catch(() => {})))

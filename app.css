@@ -120,13 +120,28 @@ main { padding: 4px 16px 84px; max-width: 640px; margin: 0 auto; }
 /* tab bar */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  display: grid; grid-template-columns: repeat(4, 1fr); align-items: center;
   padding: 6px 8px calc(6px + var(--safe-bottom));
   background: rgba(16,19,27,.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
 }
 .tabbar button { display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); padding: 6px 0; }
 .tabbar button.on { color: var(--accent); }
+.task { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); width: 100%; text-align: left; }
+.task:last-child { border-bottom: 0; }
+.task .box { width: 28px; height: 28px; border-radius: 9px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
+.task .box svg { width: 18px; height: 18px; stroke: var(--accent-ink); fill: none; stroke-width: 3; opacity: 0; }
+.task.done .box { background: var(--accent); border-color: var(--accent); }
+.task.done .box svg { opacity: 1; }
+.task.done .label { color: var(--muted); text-decoration: line-through; }
+.task .label { flex: 1; font-size: 16px; font-weight: 600; }
+.daypick { display: flex; gap: 4px; margin-top: 8px; }
+.daypick button { flex: 1; padding: 6px 0; border-radius: 8px; background: var(--card); font-size: 12px; font-weight: 700; color: var(--muted); }
+.daypick button.on { background: rgba(62,224,143,.16); color: var(--accent); }
+.menu-item { display: flex; align-items: center; gap: 14px; padding: 16px 4px; border-bottom: 1px solid var(--line); width: 100%; text-align: left; font-size: 17px; font-weight: 700; }
+.menu-item:last-child { border-bottom: 0; }
+.menu-item svg { width: 24px; height: 24px; stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu-item .sub { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
 .tabbar svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fab { position: fixed; right: 16px; bottom: calc(78px + var(--safe-bottom)); z-index: 21; width: 58px; height: 58px; border-radius: 20px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.45), 0 0 0 4px rgba(12,14,20,.6); }
 .fab svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; }

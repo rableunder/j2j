@@ -4,7 +4,7 @@
 
 /* ---------- storage ---------- */
 const KEY = 'j2j:v1';
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -49,6 +49,8 @@ function defaults() {
     routines: defaultRoutines(),
     schedule: { 1: 'ua', 2: 'la', 4: 'ub', 5: 'lb' },
     sessions: [], active: null, lastBackup: null, spend: [],
+    tasks: [{ id: 't1', text: 'Wake up at 6:30', days: [] }, { id: 't2', text: 'Make bed', days: [] }, { id: 't3', text: 'Study scriptures', days: [] }],
+    taskDone: {},
   };
 }
 
@@ -120,6 +122,7 @@ function renderTopbar() {
   else if (S.tab === 'food') tb.innerHTML = `<h1>Food</h1>${datenav}`;
   else if (S.tab === 'workout' && DB.active) tb.innerHTML = `<h1>${esc(DB.active.name)}</h1><span class="pill num" id="elapsed"></span><button class="btn sm primary" data-action="finish-workout">Finish</button>`;
   else if (S.tab === 'workout') tb.innerHTML = `<h1>Workout</h1>`;
+  else if (S.tab === 'tasks') tb.innerHTML = S.taskEdit ? `<h1>Edit tasks</h1><button class="btn sm primary" data-action="tasks-done-edit">Done</button>` : `<h1>Tasks</h1>${datenav}`;
   else if (S.tab === 'spend') tb.innerHTML = `<h1>Fast food</h1><div class="datenav"><button class="iconbtn" data-action="month" data-d="-1" aria-label="Previous month">${ICON.left}</button>
     <span class="label" style="min-width:110px">${esc(monthLabel(S.month))}</span><button class="iconbtn" data-action="month" data-d="1" aria-label="Next month">${ICON.right}</button></div>`;
   else tb.innerHTML = `<h1>Progress</h1><button class="iconbtn" data-action="settings" aria-label="Settings">${ICON.gear}</button>`;
@@ -128,9 +131,11 @@ function renderTopbar() {
 function render() {
   renderTopbar();
   document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const mt = $('#more-tab'); if (mt) mt.classList.toggle('on', ['tasks', 'spend', 'progress'].includes(S.tab));
+  const fab = $('.fab'); if (fab) fab.style.display = S.taskEdit && S.tab === 'tasks' ? 'none' : '';
   const v = $('#view');
   v.innerHTML = S.tab === 'today' ? viewToday() : S.tab === 'food' ? viewFood()
-    : S.tab === 'workout' ? (DB.active ? viewSession() : viewWorkout()) : S.tab === 'spend' ? viewSpend() : viewProgress();
+    : S.tab === 'workout' ? (DB.active ? viewSession() : viewWorkout()) : S.tab === 'spend' ? viewSpend() : S.tab === 'tasks' ? viewTasks() : viewProgress();
   renderRest();
   tickElapsed();
 }
@@ -208,6 +213,10 @@ function viewToday() {
     ${macroBar('Fiber', t.fi, st.fiber, '#b49cff')}
     <div class="btnrow" style="margin-top:14px"><button class="btn" data-action="add-food">Log food</button><button class="btn primary" data-action="scan">Scan barcode</button></div>
   </div>`;
+  // daily tasks card
+  const tList = tasksFor(S.date), tDone = doneSet(S.date), tN = tList.filter(t => tDone.has(t.id)).length;
+  if (tList.length) html += `<div class="card"><h2>Daily tasks <span class="muted small num" style="font-weight:600">${tN} of ${tList.length} done</span></h2>
+    <div class="list">${tList.map(taskRow).join('')}</div></div>`;
   // workout card
   if (DB.active) {
     html += `<div class="card"><div class="wk-today"><div class="main"><div class="muted small">In progress</div><div class="title">${esc(DB.active.name)}</div></div>
@@ -830,6 +839,49 @@ function openSpendEditor(id) {
 }
 function parseMoney(v) { const n = parseFloat(String(v).replace(/[$,\s]/g, '')); return n > 0 ? Math.round(n * 100) / 100 : null; }
 
+/* ---------- TASKS ---------- */
+function tasksFor(k) { const wd = parseKey(k).getDay(); return (DB.tasks || []).filter(t => !t.days || !t.days.length || t.days.includes(wd)); }
+function doneSet(k) { return new Set((DB.taskDone || {})[k] || []); }
+function taskRow(t) {
+  const done = doneSet(S.date).has(t.id);
+  return `<button class="task ${done ? 'done' : ''}" data-action="toggle-task" data-id="${t.id}" role="checkbox" aria-checked="${done}"><span class="box">${ICON.check}</span><span class="label">${esc(t.text)}</span></button>`;
+}
+function taskStreak() {
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const k = addDays(dkey(), -i), list = tasksFor(k); if (!list.length) continue;
+    const d = doneSet(k), all = list.every(t => d.has(t.id));
+    if (all) n++; else if (i === 0) continue; else break;
+  }
+  return n;
+}
+function viewTasks() {
+  if (S.taskEdit) return viewTaskEdit();
+  const list = tasksFor(S.date), d = doneSet(S.date), n = list.filter(t => d.has(t.id)).length, streak = taskStreak();
+  let html = `<div class="card"><div class="meal-head"><h2 style="margin:0">${n} of ${list.length} done</h2>${streak ? `<span class="chip good">${streak} day${streak > 1 ? 's' : ''} in a row</span>` : ''}</div>
+    <div class="bar" style="margin:10px 0 4px"><i style="width:${list.length ? n / list.length * 100 : 0}%;background-color:var(--accent)"></i></div>
+    <div class="list">${list.map(taskRow).join('')}</div>
+    ${!list.length ? '<div class="empty">No tasks for this day. Tap Edit list to add some.</div>' : ''}
+    <button class="btn block" style="margin-top:12px" data-action="tasks-edit">Edit list</button></div>`;
+  // last 7 days
+  html += `<div class="card"><h2>Last 7 days</h2><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">${[6, 5, 4, 3, 2, 1, 0].map(i => {
+    const k = addDays(dkey(), -i), l = tasksFor(k), dd = doneSet(k), c = l.filter(t => dd.has(t.id)).length, full = l.length && c === l.length;
+    return `<button class="tile" data-action="tasks-day" data-k="${k}" style="padding:8px 2px;${full ? 'background:rgba(62,224,143,.16)' : ''}"><b class="num" style="font-size:15px;${full ? 'color:var(--accent)' : ''}">${l.length ? c + '/' + l.length : '–'}</b><span>${DAYS[parseKey(k).getDay()]}</span></button>`;
+  }).join('')}</div></div>`;
+  return html;
+}
+function viewTaskEdit() {
+  return `<div class="muted small" style="margin:4px 4px 10px">Changes apply to every day. Pick days to show a task only on those days; no days picked means every day.</div>
+    ${(DB.tasks || []).map((t, i) => `<div class="card" style="padding:12px 14px"><div style="display:flex;gap:6px;align-items:center">
+      <input data-tbind="${t.id}" value="${esc(t.text)}" aria-label="Task name" style="flex:1;min-width:0">
+      <button class="iconbtn" data-action="task-move" data-i="${i}" data-d="-1" aria-label="Move up">${ICON.up}</button>
+      <button class="iconbtn" data-action="task-move" data-i="${i}" data-d="1" aria-label="Move down">${ICON.down}</button>
+      <button class="iconbtn" data-action="task-del" data-id="${t.id}" aria-label="Delete task" style="color:var(--danger)">${ICON.x}</button></div>
+      <div class="daypick">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-action="task-day" data-id="${t.id}" data-day="${d}" class="${(t.days || []).includes(d) ? 'on' : ''}">${DAYS[d].slice(0, 2)}</button>`).join('')}</div></div>`).join('')}
+    <form data-action="task-add" class="card" style="display:flex;gap:8px"><input id="task-new" placeholder="New task, e.g. Drink 1 gallon of water"><button class="btn primary" type="submit">Add</button></form>
+    <button class="btn block primary" data-action="tasks-done-edit">Done editing</button>`;
+}
+
 /* ---------- SETTINGS ---------- */
 function openSettings() {
   const st = DB.settings;
@@ -942,6 +994,23 @@ function promptNumber(title, current, onSave, unit) {
 const actions = {
   'date': el => { S.date = addDays(S.date, +el.dataset.d); render(); },
   'settings': () => openSettings(),
+  'more-menu': () => {
+    const tl = tasksFor(dkey()), td = doneSet(dkey()), mTot = spendIn(dkey().slice(0, 7)).reduce((a, e) => a + e.amount, 0);
+    const item = (act, extra, icon, title, sub) => `<button class="menu-item" data-action="${act}" ${extra}><svg viewBox="0 0 24 24">${icon}</svg><span>${title}<span class="sub">${sub}</span></span></button>`;
+    openSheet(() => `<div class="grab"></div><div class="sheet-head"><h2>More</h2><button class="iconbtn" data-action="close-sheet" aria-label="Close">${ICON.x}</button></div>
+      ${item('go-tab', 'data-t="tasks"', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>', 'Tasks', `${tl.filter(t => td.has(t.id)).length} of ${tl.length} done today`)}
+      ${item('go-tab', 'data-t="spend"', '<path d="M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>', 'Fast food spending', `${money(mTot)} this month`)}
+      ${item('go-tab', 'data-t="progress"', '<path d="M4 19h16M6 16l4-5 3 3 5-7"/>', 'Progress', 'Weight, calories and strength')}
+      ${item('settings', '', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>', 'Settings', 'Targets, backup and export')}`);
+  },
+  'go-tab': el => { closeAllSheets(); S.tab = el.dataset.t; S.taskEdit = false; if (S.tab === 'spend') S.month = dkey().slice(0, 7); render(); window.scrollTo(0, 0); },
+  'toggle-task': el => { const k = S.date, arr = (DB.taskDone[k] = DB.taskDone[k] || []), i = arr.indexOf(el.dataset.id); if (i >= 0) arr.splice(i, 1); else arr.push(el.dataset.id); if (!arr.length) delete DB.taskDone[k]; save(); render(); },
+  'tasks-edit': () => { S.taskEdit = true; render(); window.scrollTo(0, 0); },
+  'tasks-done-edit': () => { DB.tasks = DB.tasks.filter(t => t.text.trim()); save(); S.taskEdit = false; render(); window.scrollTo(0, 0); },
+  'tasks-day': el => { S.date = el.dataset.k; render(); window.scrollTo(0, 0); },
+  'task-move': el => { const i = +el.dataset.i, j = i + +el.dataset.d, a = DB.tasks; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); render(); },
+  'task-del': el => { DB.tasks = DB.tasks.filter(t => t.id !== el.dataset.id); save(); render(); },
+  'task-day': el => { const t = DB.tasks.find(x => x.id === el.dataset.id), d = +el.dataset.day; t.days = t.days || []; const i = t.days.indexOf(d); if (i >= 0) t.days.splice(i, 1); else t.days.push(d); save(); render(); },
   'month': el => { S.month = addMonths(S.month, +el.dataset.d); render(); },
   'spend-go': () => { closeAllSheets(); S.tab = 'spend'; S.month = dkey().slice(0, 7); render(); window.scrollTo(0, 0); setTimeout(() => { const i = $('#sp-amt'); i && i.focus(); }, 80); },
   'spend-place': el => { $('#sp-place').value = el.dataset.p; },
@@ -1010,7 +1079,8 @@ const actions = {
 };
 document.addEventListener('click', e => {
   const tab = e.target.closest('[data-tab]');
-  if (tab && tab.closest('.tabbar')) { S.tab = tab.dataset.tab; if (S.tab === 'food' || S.tab === 'today') {} closeAllSheets(); render(); window.scrollTo(0, 0); return; }
+  if (tab && tab.closest('.tabbar')) { S.tab = tab.dataset.tab;
+    S.taskEdit = false; if (S.tab === 'food' || S.tab === 'today') {} closeAllSheets(); render(); window.scrollTo(0, 0); return; }
   const go = e.target.closest('[data-tab-go]');
   if (go) { S.tab = go.dataset.tabGo; render(); window.scrollTo(0, 0); return; }
   const el = e.target.closest('[data-action]');
@@ -1034,6 +1104,7 @@ document.addEventListener('submit', e => {
   else if (a === 'custom-ex') addExercise(f.dataset.mode, $('#cex').value);
   else if (a === 'num-submit') { const v = parseFloat($('#numin').value); if (!(v >= 0)) return toast('Enter a number.'); promptNumber.cb(v); save(); closeSheet(); rerenderSheet(); render(); }
   else if (a === 'calc-submit') calcTargets();
+  else if (a === 'task-add') { const v = $('#task-new').value.trim(); if (!v) return; DB.tasks.push({ id: uid(), text: v, days: [] }); save(); render(); setTimeout(() => { const i = $('#task-new'); i && i.focus(); }, 50); }
   else if (a === 'spend-add') {
     const amt = parseMoney($('#sp-amt').value), date = $('#sp-date').value || dkey();
     if (!amt) return toast('Enter how much you spent.');
@@ -1049,6 +1120,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.bind && DB.active) { const st = DB.active.exercises[+t.dataset.ei].sets[+t.dataset.si]; st[t.dataset.bind] = t.value; save(); }
+  else if (t.dataset.tbind) { const tk = DB.tasks.find(x => x.id === t.dataset.tbind); if (tk) { tk.text = t.value; save(); } }
   else if (t.dataset.rbind) { const k = t.dataset.rbind; if (k === 'name') editingRoutine.name = t.value; else { const ex = editingRoutine.exercises[+t.dataset.i]; ex[k] = k === 'reps' ? t.value : (parseInt(t.value) || 0); } }
   else if (t.dataset.action === 'fd-amt') { FD.amount = t.value; updateFdLive(); }
 });
