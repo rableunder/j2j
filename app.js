@@ -4,13 +4,51 @@
 
 /* ---------- storage ---------- */
 const KEY = 'j2j:v1';
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function athleticRoutines() {
+  const ex = (name, sets, reps, rest, note) => ({ name, sets, reps, rest, note });
+  return [
+    { id: 'ath1', name: 'Lower Power + Strength', exercises: [
+      ex('Pogo Hops', 3, '20', 60, 'Warm-up. Quick, stiff ankles, stay on the balls of your feet.'),
+      ex('Box Jump', 4, '3', 90, 'Jump as high as you can, land soft, step down. Quality over fatigue.'),
+      ex('Broad Jump', 3, '3', 90, 'Max distance, stick the landing.'),
+      ex('Trap Bar Deadlift', 4, '4-5', 180, 'Heavy but fast. Leave 1 to 2 reps in the tank.'),
+      ex('Bulgarian Split Squat', 3, '6-8', 120, 'Reps are per leg.'),
+      ex('Nordic Hamstring Curl', 3, '4-6', 90, 'Lower slowly. Use a band or catch yourself as needed.'),
+      ex('Pallof Press', 3, '10', 60, 'Reps are per side. Resist the twist.') ] },
+    { id: 'ath2', name: 'Upper Power + Strength', exercises: [
+      ex('Medicine Ball Chest Pass', 4, '5', 60, 'Throw into a wall as hard as you can.'),
+      ex('Medicine Ball Rotational Throw', 3, '5', 60, 'Reps are per side. Power from the hips.'),
+      ex('Push Press', 4, '4-5', 150, 'Dip and drive with the legs, lock out fast.'),
+      ex('Pull-Up', 4, '5-8', 120, 'Add weight once you can do 8 clean reps.'),
+      ex('Dumbbell Bench Press', 3, '8', 90),
+      ex('Dumbbell Row', 3, '8-10', 75, 'Reps are per arm.'),
+      ex("Farmer's Carry", 3, '40 yd', 60, 'Heavy. Tall posture, no leaning.') ] },
+    { id: 'ath3', name: 'Speed, Agility + Conditioning', exercises: [
+      ex('A-Skip', 3, '20 yd', 45, 'Warm-up. Knee up, toe up, punch the ground.'),
+      ex('Acceleration Sprint', 6, '10 yd', 60, 'Start from a split stance. Full effort, full rest.'),
+      ex('Flying Sprint', 4, '20 yd', 120, 'Build up for 20 yd, then sprint 20 yd at top speed.'),
+      ex('Pro Agility Shuttle (5-10-5)', 6, '1', 60, 'Stay low through the turns.'),
+      ex('Lateral Bound', 3, '5', 60, 'Reps are per side. Stick each landing.'),
+      ex('Kettlebell Swing', 4, '12', 60, 'Snap the hips. Arms just guide the bell.'),
+      ex('Bike Sprint Intervals', 8, '20 s', 40, '20 seconds all-out, 40 seconds easy.') ] },
+    { id: 'ath4', name: 'Total Body Power', exercises: [
+      ex('Squat Jump', 4, '4', 90, 'Bodyweight. Jump high, reset between reps.'),
+      ex('Dumbbell Snatch', 4, '4', 90, 'Reps are per arm. One fast pull from floor to overhead.'),
+      ex('Front Squat', 4, '4-6', 150),
+      ex('Romanian Deadlift', 3, '6-8', 120),
+      ex('Landmine Press', 3, '8', 75, 'Reps are per arm.'),
+      ex('Chin-Up', 3, '6-10', 90),
+      ex('Hanging Leg Raise', 3, '10-12', 60) ] },
+  ];
+}
+const ATH_SCHEDULE = { 1: 'ath1', 2: 'ath2', 4: 'ath3', 5: 'ath4' };
 function defaultRoutines() {
   const ex = (name, sets, reps, rest) => ({ name, sets, reps, rest });
-  return [
+  return [...athleticRoutines(), 
     { id: 'ua', name: 'Upper A', exercises: [
       ex('Barbell Bench Press', 4, '6-8', 150), ex('Barbell Row', 4, '6-8', 150),
       ex('Seated Dumbbell Shoulder Press', 3, '8-10', 120), ex('Lat Pulldown', 3, '8-12', 90),
@@ -37,26 +75,37 @@ const EXERCISES = {
   Shoulders: ['Overhead Press', 'Seated Dumbbell Shoulder Press', 'Dumbbell Lateral Raise', 'Cable Lateral Raise', 'Rear Delt Fly', 'Barbell Shrug'],
   Arms: ['Barbell Curl', 'Dumbbell Curl', 'Incline Dumbbell Curl', 'Hammer Curl', 'Preacher Curl', 'Cable Curl', 'Cable Triceps Pushdown', 'Overhead Cable Triceps Extension', 'Skull Crusher', 'Close-Grip Bench Press'],
   Legs: ['Back Squat', 'Front Squat', 'Hack Squat', 'Leg Press', 'Romanian Deadlift', 'Bulgarian Split Squat', 'Walking Lunge', 'Leg Extension', 'Lying Leg Curl', 'Seated Leg Curl', 'Hip Thrust', 'Standing Calf Raise', 'Seated Calf Raise'],
-  Core: ['Hanging Leg Raise', 'Cable Crunch', 'Plank', 'Ab Wheel Rollout'],
+  Core: ['Hanging Leg Raise', 'Cable Crunch', 'Plank', 'Ab Wheel Rollout', 'Pallof Press', 'Dead Bug', 'Copenhagen Plank'],
+  'Power + Speed': ['Box Jump', 'Broad Jump', 'Squat Jump', 'Pogo Hops', 'Lateral Bound', 'Depth Jump', 'Medicine Ball Chest Pass', 'Medicine Ball Rotational Throw', 'Medicine Ball Slam', 'Push Press', 'Dumbbell Snatch', 'Hang Power Clean', 'Kettlebell Swing', 'Trap Bar Deadlift', 'Nordic Hamstring Curl', 'Landmine Press', "Farmer's Carry"],
+  'Sprints + Conditioning': ['A-Skip', 'Acceleration Sprint', 'Flying Sprint', 'Pro Agility Shuttle (5-10-5)', 'Hill Sprint', 'Sled Push', 'Bike Sprint Intervals', 'Rower Intervals', 'Jump Rope'],
 };
 
 function defaults() {
   return {
     version: 1,
-    settings: { kcal: 3100, protein: 180, carbs: 400, fat: 85, sugar: 75, fiber: 40, maintenance: 2800,
-      startWeight: 190, goalWeight: 205, usdaKey: '' },
+    settings: { kcal: 2400, protein: 190, carbs: 250, fat: 70, sugar: 60, fiber: 35, maintenance: 2800,
+      startWeight: 190, goalWeight: 180, usdaKey: '' },
     diary: {}, foods: {}, weights: {}, exercise: {},
     routines: defaultRoutines(),
-    schedule: { 1: 'ua', 2: 'la', 4: 'ub', 5: 'lb' },
+    schedule: { ...ATH_SCHEDULE }, plan: 'lean-athletic-1',
     sessions: [], active: null, lastBackup: null, spend: [],
     tasks: [{ id: 't1', text: 'Wake up at 6:30', days: [] }, { id: 't2', text: 'Make bed', days: [] }, { id: 't3', text: 'Study scriptures', days: [] }],
     taskDone: {},
   };
 }
 
-let DB;
-try { DB = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || 'null') || {}); }
+let DB, savedPlan = 'lean-athletic-1';
+try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw) savedPlan = raw.plan || ''; DB = Object.assign(defaults(), raw || {}); }
 catch (e) { DB = defaults(); }
+if (savedPlan !== 'lean-athletic-1') { // Dec 2026: switch from lean bulk + upper/lower to lean out + athletic
+  const st = DB.settings, lw = (() => { const ks = Object.keys(DB.weights || {}).sort(); return ks.length ? +DB.weights[ks[ks.length - 1]] : 190; })();
+  const kcal = Math.round(((+st.maintenance || 2800) - 400) / 50) * 50, protein = 190, fat = 70;
+  Object.assign(st, { kcal, protein, fat, carbs: Math.round((kcal - protein * 4 - fat * 9) / 4 / 5) * 5, sugar: 60, fiber: 35, startWeight: lw, goalWeight: Math.round(lw - 10) });
+  const have = new Set(DB.routines.map(r => r.id));
+  DB.routines = [...athleticRoutines().filter(r => !have.has(r.id)), ...DB.routines];
+  DB.schedule = { ...ATH_SCHEDULE }; DB.plan = 'lean-athletic-1';
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
+}
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); }
   catch (e) { toast('Could not save. Storage may be full.'); }
@@ -153,6 +202,7 @@ function macroBar(label, val, goal, color, unit = 'g', isLimit = false) {
   return `<div class="macro"><div class="top"><b>${label}</b><span class="num ${over && isLimit ? '' : 'muted'}" style="${over && isLimit ? 'color:var(--sugar)' : ''}">${right}</span></div>
     <div class="bar ${over ? 'over' : ''}"><i style="width:${Math.min(100, pct * 100)}%;background-color:${color}"></i></div></div>`;
 }
+const cutting = () => DB.settings.kcal < DB.settings.maintenance;
 function avgSurplus(days = 7) {
   const st = DB.settings; let sum = 0, n = 0;
   for (let i = 1; i <= days; i++) { // completed days only
@@ -199,9 +249,9 @@ function viewToday() {
       <div class="row total"><span>Remaining</span><b class="num">${fmt(remaining)}</b></div>
     </div></div>
     <div class="chips">
-      ${S.date === dkey() && surplus < 0
+      ${S.date === dkey() && surplus < 0 && !cutting()
         ? `<span class="chip">${fmt(-surplus)} kcal to maintenance</span>`
-        : `<span class="chip ${surplus >= 0 ? 'good' : 'warn'}">${surplus >= 0 ? '+' : '−'}${fmt(Math.abs(surplus))} ${surplus >= 0 ? 'surplus' : 'deficit'}</span>`}
+        : `<span class="chip ${(cutting() ? surplus <= 0 : surplus >= 0) ? 'good' : 'warn'}">${surplus >= 0 ? '+' : '−'}${fmt(Math.abs(surplus))} ${surplus >= 0 ? 'surplus' : 'deficit'}</span>`}
       ${avg ? `<span class="chip">Last 7 days avg ${avg.avg >= 0 ? '+' : '−'}${fmt(Math.abs(avg.avg))}</span>` : ''}
       <span class="chip">Maintenance ${fmt(st.maintenance)}</span>
     </div></div>`;
@@ -720,15 +770,16 @@ function startRoutine(id) {
   if (DB.active) { S.tab = 'workout'; render(); return toast('Finish or discard the current workout first.'); }
   const rt = DB.routines.find(r => r.id === id);
   DB.active = { id: uid(), routineId: rt ? rt.id : null, name: rt ? rt.name : 'Workout', start: Date.now(), date: dkey(),
-    exercises: rt ? rt.exercises.map(e => ({ name: e.name, reps: e.reps, rest: e.rest, sets: Array.from({ length: +e.sets || 3 }, () => ({ w: '', r: '', done: false })) })) : [] };
+    exercises: rt ? rt.exercises.map(e => ({ name: e.name, reps: e.reps, rest: e.rest, note: e.note || '', sets: Array.from({ length: +e.sets || 3 }, () => ({ w: '', r: '', done: false })) })) : [] };
   save(); S.tab = 'workout'; render(); requestWake();
 }
 function viewSession() {
   const a = DB.active;
   let html = a.exercises.map((ex, ei) => {
     const prev = lastSetsFor(ex.name, a.id) || [];
-    return `<div class="ex"><div class="ex-head"><div class="title">${esc(ex.name)}</div><span class="pill">${esc(ex.reps || '')} reps · ${ex.rest || 90}s rest</span>
+    return `<div class="ex"><div class="ex-head"><div class="title">${esc(ex.name)}</div><span class="pill">${esc(ex.reps || '')}${/[a-z]/i.test(ex.reps || '') ? '' : ' reps'} · ${ex.rest || 90}s rest</span>
       <button class="iconbtn" data-action="ex-menu" data-ei="${ei}" aria-label="Exercise options">⋯</button></div>
+      ${ex.note ? `<div class="muted small" style="margin:-4px 0 6px">${esc(ex.note)}</div>` : ''}
       <table class="sets"><thead><tr><th>Set</th><th>Previous</th><th>lb</th><th>Reps</th><th></th></tr></thead><tbody>
       ${ex.sets.map((st, si) => { const p = prev[si]; return `<tr class="${st.done ? 'done' : ''}"><td><b>${si + 1}</b></td>
         <td class="prev">${p ? `${r1(p.w)} × ${p.r}` : '–'}</td>
@@ -875,7 +926,8 @@ function viewProgress() {
     <div class="tile"><b class="num">${st.goalWeight}</b><span>goal lb</span></div></div>
     ${pts.length ? `<div class="chart">${lineChart(pts, { n: N, avg, goal: st.goalWeight, startLabel: dateLabel(start), endLabel: 'Today', label: 'Body weight, last 60 days' })}</div>
       <div class="legend"><span><i style="background:var(--muted)"></i>Daily</span><span><i style="background:var(--accent)"></i>7-day average</span><span><i style="background:var(--fat)"></i>Goal</span></div>` : '<div class="empty">Log your weight each morning to see your trend.</div>'}
-    ${rate != null ? `<div class="muted small" style="margin-top:8px">${rate < 0.2 ? 'Gaining slower than 0.25 lb/week. If this holds for 2 weeks, add 100 to 150 kcal.' : rate > 0.8 ? 'Gaining faster than 0.75 lb/week. If this holds for 2 weeks, drop 100 to 150 kcal.' : 'Right on pace for a lean bulk.'}</div>` : ''}</div>`;
+    ${rate != null ? `<div class="muted small" style="margin-top:8px">${cutting() ? (rate > -0.3 ? 'Losing slower than 0.5 lb/week. If this holds for 2 weeks, drop 100 to 150 kcal.' : rate < -1.5 ? 'Losing faster than 1.5 lb/week. If this holds for 2 weeks, add 100 to 150 kcal to protect muscle and performance.' : 'Right on pace to lean out.')
+      : rate < 0.2 ? 'Gaining slower than 0.25 lb/week. If this holds for 2 weeks, add 100 to 150 kcal.' : rate > 0.8 ? 'Gaining faster than 0.75 lb/week. If this holds for 2 weeks, drop 100 to 150 kcal.' : 'Right on pace for a lean bulk.'}</div>` : ''}</div>`;
   // calories last 14 days
   const D = 14, W = 340, H = 150, P = { l: 34, r: 8, t: 10, b: 22 }, vals = [];
   for (let i = D - 1; i >= 0; i--) { const k = addDays(today, -i); vals.push({ k, v: dayEntries(k).length ? dayTotals(k).kcal : null }); }
@@ -1019,7 +1071,7 @@ function openSettings() {
     <div class="card" style="background:var(--card2)"><h2>Daily targets</h2>
       <div class="grid2">${f('kcal', 'Calories', st.kcal)}${f('maintenance', 'Maintenance kcal', st.maintenance)}${f('protein', 'Protein (g)', st.protein)}${f('carbs', 'Carbs (g)', st.carbs)}
       ${f('fat', 'Fat (g)', st.fat)}${f('sugar', 'Sugar limit (g)', st.sugar)}${f('fiber', 'Fiber (g)', st.fiber)}${f('goalWeight', 'Goal weight (lb)', st.goalWeight)}</div>
-      <div class="muted small">Starting estimate for a 5'9", 190 lb lean bulk. Adjust by your weekly trend.</div>
+      <div class="muted small">${cutting() ? `Slight deficit to lean out: ${fmt(st.maintenance - st.kcal)} kcal under maintenance, high protein to keep muscle.` : 'Starting estimate for a lean bulk.'} Adjust by your weekly trend.</div>
       <button class="btn block" style="margin-top:10px" data-action="calc-open">Recalculate for me</button></div>
     <div class="card" style="background:var(--card2)"><h2>Food search</h2>
       ${f('usdaKey', 'USDA FoodData Central API key (free)', st.usdaKey, 'text')}
@@ -1039,16 +1091,16 @@ function openCalc() {
       <div class="field"><label>Height (in)</label><input id="c-ht" inputmode="decimal" value="69"></div>
       <div class="field"><label>Weight (lb)</label><input id="c-wt" inputmode="decimal" value="${r1(weightAvg(dkey()) || latestWeight() || 190)}"></div></div>
       <div class="field"><label>Activity</label><select id="c-act"><option value="1.375">Desk job, lift 3 to 4 days</option><option value="1.55" selected>Lift 4 to 5 days, some walking</option><option value="1.725">Lift 5 to 6 days, active job</option></select></div>
-      <div class="field"><label>Goal</label><select id="c-goal"><option value="300" selected>Lean bulk (+300 kcal)</option><option value="0">Maintain</option><option value="-450">Cut (−450 kcal)</option></select></div>
+      <div class="field"><label>Goal</label><select id="c-goal"><option value="300">Lean bulk (+300 kcal)</option><option value="0">Maintain</option><option value="-400" selected>Lean out (−400 kcal)</option></select></div>
       <button class="btn primary block" type="submit">Use these targets</button></form>
-    <div class="muted small" style="margin-top:10px">Mifflin-St Jeor estimate. Protein 0.9 g/lb, fat 25% of calories, carbs fill the rest.</div>`, { stack: true });
+    <div class="muted small" style="margin-top:10px">Mifflin-St Jeor estimate. Protein 1 g/lb when leaning out (0.9 otherwise), fat 25% of calories, carbs fill the rest.</div>`, { stack: true });
 }
 function calcTargets() {
   const v = id => parseFloat($('#c-' + id).value);
   const kg = v('wt') * 0.4536, cm = v('ht') * 2.54, age = v('age'), male = $('#c-sex').value === 'm';
   const bmr = 10 * kg + 6.25 * cm - 5 * age + (male ? 5 : -161);
   const maint = Math.round(bmr * v('act') / 10) * 10, kcal = Math.round((maint + v('goal')) / 50) * 50;
-  const protein = Math.round(v('wt') * 0.9 / 5) * 5, fat = Math.round(kcal * 0.25 / 9 / 5) * 5;
+  const protein = Math.round(v('wt') * (v('goal') < 0 ? 1 : 0.9) / 5) * 5, fat = Math.round(kcal * 0.25 / 9 / 5) * 5;
   const carbs = Math.round((kcal - protein * 4 - fat * 9) / 4 / 5) * 5;
   Object.assign(DB.settings, { kcal, maintenance: maint, protein, fat, carbs, fiber: Math.round(kcal / 1000 * 14), sugar: Math.round(kcal * 0.1 / 4 / 5) * 5 });
   save(); closeSheet(); rerenderSheet(); render(); toast(`Targets set: ${fmt(kcal)} kcal`);
