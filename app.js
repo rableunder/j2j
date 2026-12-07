@@ -4,7 +4,7 @@
 
 /* ---------- storage ---------- */
 const KEY = 'j2j:v1';
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -12,37 +12,44 @@ function athleticRoutines() {
   const ex = (name, sets, reps, rest, note) => ({ name, sets, reps, rest, note });
   return [
     { id: 'ath1', name: 'Lower Power + Strength', exercises: [
-      ex('Pogo Hops', 3, '20', 60, 'Warm-up. Quick, stiff ankles, stay on the balls of your feet.'),
-      ex('Box Jump', 4, '3', 90, 'Jump as high as you can, land soft, step down. Quality over fatigue.'),
-      ex('Broad Jump', 3, '3', 90, 'Max distance, stick the landing.'),
-      ex('Trap Bar Deadlift', 4, '4-5', 180, 'Heavy but fast. Leave 1 to 2 reps in the tank.'),
-      ex('Bulgarian Split Squat', 3, '6-8', 120, 'Reps are per leg.'),
-      ex('Nordic Hamstring Curl', 3, '4-6', 90, 'Lower slowly. Use a band or catch yourself as needed.'),
-      ex('Pallof Press', 3, '10', 60, 'Reps are per side. Resist the twist.') ] },
+      ex('Pogo Hops', 4, '30', 30, 'Warm-up. Quick, stiff ankles, stay on the balls of your feet.'),
+      ex('Box Jump', 4, '15', 60, 'Step down every rep. Stay explosive; if height drops, drop the box a notch.'),
+      ex('Broad Jump', 4, '8', 60, 'Max distance, stick each landing, walk back and go again.'),
+      ex('Trap Bar Deadlift', 6, '5', 120, 'Heavy and fast. Leave 1 rep in the tank.'),
+      ex('Bulgarian Split Squat', 4, '12', 75, 'Reps are per leg. Hold dumbbells.'),
+      ex('Walking Lunge', 3, '20', 60, 'Reps are per leg. Hold dumbbells.'),
+      ex('Nordic Hamstring Curl', 4, '8', 75, 'Lower slowly. Use a band or catch yourself as needed.'),
+      ex('Pallof Press', 4, '15', 30, 'Reps are per side. Resist the twist.'),
+      ex('Jump Squat Finisher', 3, '20', 45, 'Bodyweight. Nonstop reps. Last set should burn.') ] },
     { id: 'ath2', name: 'Upper Power + Strength', exercises: [
-      ex('Medicine Ball Chest Pass', 4, '5', 60, 'Throw into a wall as hard as you can.'),
-      ex('Medicine Ball Rotational Throw', 3, '5', 60, 'Reps are per side. Power from the hips.'),
-      ex('Push Press', 4, '4-5', 150, 'Dip and drive with the legs, lock out fast.'),
-      ex('Pull-Up', 4, '5-8', 120, 'Add weight once you can do 8 clean reps.'),
-      ex('Dumbbell Bench Press', 3, '8', 90),
-      ex('Dumbbell Row', 3, '8-10', 75, 'Reps are per arm.'),
-      ex("Farmer's Carry", 3, '40 yd', 60, 'Heavy. Tall posture, no leaning.') ] },
+      ex('Medicine Ball Chest Pass', 5, '10', 45, 'Throw into a wall as hard as you can.'),
+      ex('Medicine Ball Rotational Throw', 4, '10', 45, 'Reps are per side. Power from the hips.'),
+      ex('Medicine Ball Slam', 4, '15', 45, 'Overhead to floor, full force every rep.'),
+      ex('Push Press', 6, '5', 120, 'Dip and drive with the legs, lock out fast.'),
+      ex('Pull-Up', 5, '10', 90, 'Add weight once all 5 sets hit 10 clean reps.'),
+      ex('Dumbbell Bench Press', 4, '12', 75),
+      ex('Dumbbell Row', 4, '12', 60, 'Reps are per arm.'),
+      ex('Push-Up', 3, '25', 45, 'Chest to floor. Break it up if needed, but finish all reps.'),
+      ex("Farmer's Carry", 4, '60 yd', 60, 'Heavy. Tall posture, no leaning.') ] },
     { id: 'ath3', name: 'Speed, Agility + Conditioning', exercises: [
-      ex('A-Skip', 3, '20 yd', 45, 'Warm-up. Knee up, toe up, punch the ground.'),
-      ex('Acceleration Sprint', 6, '10 yd', 60, 'Start from a split stance. Full effort, full rest.'),
-      ex('Flying Sprint', 4, '20 yd', 120, 'Build up for 20 yd, then sprint 20 yd at top speed.'),
-      ex('Pro Agility Shuttle (5-10-5)', 6, '1', 60, 'Stay low through the turns.'),
-      ex('Lateral Bound', 3, '5', 60, 'Reps are per side. Stick each landing.'),
-      ex('Kettlebell Swing', 4, '12', 60, 'Snap the hips. Arms just guide the bell.'),
-      ex('Bike Sprint Intervals', 8, '20 s', 40, '20 seconds all-out, 40 seconds easy.') ] },
+      ex('A-Skip', 4, '30 yd', 30, 'Warm-up. Knee up, toe up, punch the ground.'),
+      ex('Acceleration Sprint', 10, '10 yd', 45, 'Start from a split stance. Full effort every rep.'),
+      ex('Flying Sprint', 6, '30 yd', 90, 'Build up for 20 yd, then sprint 30 yd at top speed.'),
+      ex('Pro Agility Shuttle (5-10-5)', 10, '1', 45, 'Stay low through the turns.'),
+      ex('Lateral Bound', 4, '10', 45, 'Reps are per side. Stick each landing.'),
+      ex('Kettlebell Swing', 5, '20', 45, 'Snap the hips. Arms just guide the bell.'),
+      ex('Hill Sprint', 6, '40 yd', 60, 'Or 40 yd flat sprints if no hill. Walk back down as rest.'),
+      ex('Bike Sprint Intervals', 12, '20 s', 40, '20 seconds all-out, 40 seconds easy. 12 minutes total.') ] },
     { id: 'ath4', name: 'Total Body Power', exercises: [
-      ex('Squat Jump', 4, '4', 90, 'Bodyweight. Jump high, reset between reps.'),
-      ex('Dumbbell Snatch', 4, '4', 90, 'Reps are per arm. One fast pull from floor to overhead.'),
-      ex('Front Squat', 4, '4-6', 150),
-      ex('Romanian Deadlift', 3, '6-8', 120),
-      ex('Landmine Press', 3, '8', 75, 'Reps are per arm.'),
-      ex('Chin-Up', 3, '6-10', 90),
-      ex('Hanging Leg Raise', 3, '10-12', 60) ] },
+      ex('Squat Jump', 5, '10', 45, 'Bodyweight. Max height every rep.'),
+      ex('Dumbbell Snatch', 5, '8', 60, 'Reps are per arm. One fast pull from floor to overhead.'),
+      ex('Front Squat', 5, '8', 120),
+      ex('Romanian Deadlift', 4, '10', 90),
+      ex('Landmine Press', 4, '12', 60, 'Reps are per arm.'),
+      ex('Chin-Up', 4, '10', 75),
+      ex('Burpee', 4, '15', 45, 'Chest to floor, jump at the top.'),
+      ex('Hanging Leg Raise', 4, '15', 45),
+      ex('Sled Push', 6, '30 yd', 60, 'Or 30 yd sprints if no sled. Drive hard the whole way.') ] },
   ];
 }
 const ATH_SCHEDULE = { 1: 'ath1', 2: 'ath2', 4: 'ath3', 5: 'ath4' };
@@ -76,7 +83,7 @@ const EXERCISES = {
   Arms: ['Barbell Curl', 'Dumbbell Curl', 'Incline Dumbbell Curl', 'Hammer Curl', 'Preacher Curl', 'Cable Curl', 'Cable Triceps Pushdown', 'Overhead Cable Triceps Extension', 'Skull Crusher', 'Close-Grip Bench Press'],
   Legs: ['Back Squat', 'Front Squat', 'Hack Squat', 'Leg Press', 'Romanian Deadlift', 'Bulgarian Split Squat', 'Walking Lunge', 'Leg Extension', 'Lying Leg Curl', 'Seated Leg Curl', 'Hip Thrust', 'Standing Calf Raise', 'Seated Calf Raise'],
   Core: ['Hanging Leg Raise', 'Cable Crunch', 'Plank', 'Ab Wheel Rollout', 'Pallof Press', 'Dead Bug', 'Copenhagen Plank'],
-  'Power + Speed': ['Box Jump', 'Broad Jump', 'Squat Jump', 'Pogo Hops', 'Lateral Bound', 'Depth Jump', 'Medicine Ball Chest Pass', 'Medicine Ball Rotational Throw', 'Medicine Ball Slam', 'Push Press', 'Dumbbell Snatch', 'Hang Power Clean', 'Kettlebell Swing', 'Trap Bar Deadlift', 'Nordic Hamstring Curl', 'Landmine Press', "Farmer's Carry"],
+  'Power + Speed': ['Jump Squat Finisher', 'Burpee', 'Box Jump', 'Broad Jump', 'Squat Jump', 'Pogo Hops', 'Lateral Bound', 'Depth Jump', 'Medicine Ball Chest Pass', 'Medicine Ball Rotational Throw', 'Medicine Ball Slam', 'Push Press', 'Dumbbell Snatch', 'Hang Power Clean', 'Kettlebell Swing', 'Trap Bar Deadlift', 'Nordic Hamstring Curl', 'Landmine Press', "Farmer's Carry"],
   'Sprints + Conditioning': ['A-Skip', 'Acceleration Sprint', 'Flying Sprint', 'Pro Agility Shuttle (5-10-5)', 'Hill Sprint', 'Sled Push', 'Bike Sprint Intervals', 'Rower Intervals', 'Jump Rope'],
 };
 
@@ -87,28 +94,35 @@ function defaults() {
       startWeight: 190, goalWeight: 180, usdaKey: '' },
     diary: {}, foods: {}, weights: {}, exercise: {},
     routines: defaultRoutines(),
-    schedule: { ...ATH_SCHEDULE }, plan: 'lean-athletic-1',
+    schedule: { ...ATH_SCHEDULE }, plan: 'lean-athletic-2',
     sessions: [], active: null, lastBackup: null, spend: [],
     tasks: [{ id: 't1', text: 'Wake up at 6:30', days: [] }, { id: 't2', text: 'Make bed', days: [] }, { id: 't3', text: 'Study scriptures', days: [] }],
     taskDone: {},
   };
 }
 
-let DB, savedPlan = 'lean-athletic-1';
+let DB, savedPlan = 'lean-athletic-2';
 try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw) savedPlan = raw.plan || ''; DB = Object.assign(defaults(), raw || {}); }
 catch (e) { DB = defaults(); }
-if (savedPlan !== 'lean-athletic-1') { // Dec 2026: switch from lean bulk + upper/lower to lean out + athletic
+if (!/^lean-athletic/.test(savedPlan)) { // Dec 2026: switch from lean bulk + upper/lower to lean out + athletic
   const st = DB.settings, lw = (() => { const ks = Object.keys(DB.weights || {}).sort(); return ks.length ? +DB.weights[ks[ks.length - 1]] : 190; })();
   const kcal = Math.round(((+st.maintenance || 2800) - 400) / 50) * 50, protein = 190, fat = 70;
   Object.assign(st, { kcal, protein, fat, carbs: Math.round((kcal - protein * 4 - fat * 9) / 4 / 5) * 5, sugar: 60, fiber: 35, startWeight: lw, goalWeight: Math.round(lw - 10) });
   const have = new Set(DB.routines.map(r => r.id));
   DB.routines = [...athleticRoutines().filter(r => !have.has(r.id)), ...DB.routines];
-  DB.schedule = { ...ATH_SCHEDULE }; DB.plan = 'lean-athletic-1';
+  DB.schedule = { ...ATH_SCHEDULE };
   try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
 }
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(DB)); }
   catch (e) { toast('Could not save. Storage may be full.'); }
+}
+if (savedPlan !== 'lean-athletic-2') { // Dec 7: higher-volume athletic program
+  const fresh = athleticRoutines(), byId = Object.fromEntries(fresh.map(r => [r.id, r]));
+  DB.routines = DB.routines.map(r => byId[r.id] || r);
+  DB.routines = [...fresh.filter(r => !DB.routines.some(x => x.id === r.id)), ...DB.routines];
+  DB.plan = 'lean-athletic-2';
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) {}
 }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
